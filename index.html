@@ -178,6 +178,17 @@
     }
     .facts li::before { content: '◆'; color: var(--accent); margin-right: 8px; font-size: 9px; vertical-align: 1px; }
     .store { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .store-col { display: inline-flex; flex-direction: column; gap: 10px; }
+    .demo-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      height: 46px; border-radius: 14px; text-decoration: none;
+      color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: -0.005em;
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .demo-btn:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 10px 30px -12px var(--accent); }
+    .demo-btn svg { width: 20px; height: 20px; color: var(--accent); }
     .badge {
       display: inline-flex; align-items: center; gap: 10px;
       height: 54px; padding: 0 22px 0 18px; border-radius: 14px;
@@ -471,9 +482,15 @@
             <li>Works offline</li>
           </ul>
           <div class="store">
+            <div class="store-col">
             <a class="badge" href="https://apps.apple.com/app/b737-descent-sim/id6835444497" aria-label="Download B737 Descent Sim on the App Store">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small>Download on the</small>App Store</span>
-            </a>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small>Download on the</small>App Store</span>
+              </a>
+              <a class="demo-btn" href="demo/" aria-label="Play the free B737 Descent Sim web demo">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>
+                Free Web Demo
+              </a>
+            </div>
             <span class="small"><a href="support737.html">Support</a> · <a href="privacy737.html">Privacy</a></span>
           </div>
         </div>
