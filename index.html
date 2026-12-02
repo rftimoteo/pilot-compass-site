@@ -2,35 +2,751 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pilot Compass</title>
-  <meta name="description" content="Log flights and self-assess the nine core competencies. Turn your experience into progress." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Pilot Compass · Apps for pilots</title>
+  <meta name="description" content="Apps made on the flight deck, for pilots. B737 Descent Sim: practice the descent and approach. Pilot Compass: reflect on every flight and track your nine core competencies." />
+  <meta name="theme-color" content="#050b16" />
+  <meta property="og:title" content="Pilot Compass · Apps for pilots" />
+  <meta property="og:description" content="Practice the descent before you fly it. Reflect on the flight once you're on the ground." />
+  <meta property="og:image" content="https://pilotcompass.app/img/pc-header.jpg" />
+  <meta property="og:url" content="https://pilotcompass.app/" />
   <link rel="icon" href="favicon.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050b16;
+      --bg-2: #081325;
+      --surface: rgba(255, 255, 255, 0.035);
+      --line: rgba(255, 255, 255, 0.08);
+      --ink: #eef3fa;
+      --text: #c3cede;
+      --muted: #8193ab;
+      --teal: #3fd9c0;
+      --teal-deep: #0f8f86;
+      --amber: #f0a94b;
+      --magenta: #e25ff0;
+      --green: #4ade80;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --wrap: 1180px;
+      --gutter: clamp(16px, 4vw, 40px);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 17px/1.6 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; }
+    .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+    .kicker {
+      font: 600 12px/1 var(--mono);
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    h1, h2, h3 { color: var(--ink); margin: 0; letter-spacing: -0.025em; }
+
+    /* ---------- Navigation ---------- */
+    .nav {
+      position: fixed; inset: 0 0 auto 0; z-index: 20;
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      background: rgba(5, 11, 22, 0.55);
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .nav.scrolled { border-bottom-color: var(--line); background: rgba(5, 11, 22, 0.8); }
+    .nav .wrap { display: flex; align-items: center; height: 64px; gap: 24px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 700; letter-spacing: -0.01em; }
+    .brand svg { width: 26px; height: 26px; }
+    .nav-links { margin-left: auto; display: flex; gap: 28px; font-size: 14px; font-weight: 500; }
+    .nav-links a { text-decoration: none; color: var(--muted); transition: color 0.2s; }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-links .short { display: none; }
+    .brand { white-space: nowrap; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      position: relative;
+      min-height: min(100svh, 920px);
+      display: flex; align-items: center;
+      padding: 120px 0 140px;
+      overflow: hidden;
+      background:
+        radial-gradient(120% 60% at 50% 100%, rgba(240, 169, 75, 0.22) 0%, rgba(240, 169, 75, 0.05) 35%, transparent 60%),
+        linear-gradient(180deg, #03070f 0%, #071327 55%, #0b1a33 78%, #120f17 100%);
+    }
+    .stars { position: absolute; inset: 0; pointer-events: none; opacity: 0.8; }
+    .horizon {
+      position: absolute; left: 0; right: 0; bottom: 120px; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(240, 169, 75, 0.9) 30%, #ffd59a 50%, rgba(240, 169, 75, 0.9) 70%, transparent);
+      box-shadow: 0 0 40px 6px rgba(240, 169, 75, 0.35);
+    }
+    .ground {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 120px;
+      background: linear-gradient(180deg, #0a0c12, #05070b);
+    }
+    .runway { position: absolute; left: 50%; bottom: 0; width: 1100px; height: 120px; transform: translateX(-50%); pointer-events: none; }
+    .hero-rose {
+      position: absolute; right: -6%; top: 50%;
+      width: min(760px, 70vw); aspect-ratio: 1;
+      transform: translateY(-54%);
+      opacity: 0.9; pointer-events: none;
+    }
+    .hero-rose .spin { transform-origin: 50% 50%; animation: drift 120s linear infinite; }
+    @keyframes drift { to { transform: rotate(360deg); } }
+    .path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .path .glow { stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: draw 3.2s 0.4s cubic-bezier(.6, .1, .2, 1) forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    .hero-copy { position: relative; z-index: 2; max-width: 640px; }
+    .hero h1 { font-size: clamp(44px, 7vw, 84px); line-height: 1.0; font-weight: 800; margin: 22px 0 22px; }
+    .hero h1 em { font-style: normal; color: var(--teal); }
+    .hero p.lead { font-size: clamp(17px, 2vw, 20px); color: var(--text); max-width: 540px; margin: 0 0 36px; }
+    .hero-apps { display: flex; flex-wrap: wrap; gap: 14px; }
+    .app-chip {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 18px 10px 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      text-decoration: none;
+      transition: transform 0.25s, border-color 0.25s, background 0.25s;
+    }
+    .app-chip:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); }
+    .app-chip img { width: 44px; height: 44px; border-radius: 11px; }
+    .app-chip b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; }
+    .app-chip span { display: block; font-size: 13px; color: var(--muted); }
+
+    /* ---------- The loop: practice, fly, reflect ---------- */
+    .loop { padding: 110px 0 40px; position: relative; }
+    .loop-head { text-align: center; max-width: 720px; margin: 0 auto 64px; }
+    .loop-head h2 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.1; margin-top: 18px; font-weight: 700; }
+    .loop-head p { color: var(--muted); margin: 18px auto 0; max-width: 560px; }
+    .legs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .legs::before {
+      content: ''; position: absolute; left: 16%; right: 16%; top: 31px; height: 2px;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 8px, transparent 8px 16px);
+    }
+    .leg { text-align: center; position: relative; padding: 0 12px; }
+    .wpt { width: 64px; height: 64px; margin: 0 auto 22px; display: grid; place-items: center; background: var(--bg); position: relative; }
+    .wpt svg { width: 40px; height: 40px; }
+    .leg .code { font: 600 12px/1 var(--mono); letter-spacing: 0.24em; }
+    .leg h3 { font-size: 22px; margin: 12px 0 8px; font-weight: 700; }
+    .leg p { margin: 0 auto; color: var(--muted); font-size: 15px; max-width: 300px; }
+    .leg.practice .code { color: var(--magenta); }
+    .leg.fly .code { color: var(--amber); }
+    .leg.reflect .code { color: var(--teal); }
+
+    /* ---------- App sections ---------- */
+    .app { position: relative; padding: 120px 0 80px; }
+    .app + .app { border-top: 1px solid var(--line); }
+    .app-b737 {
+      --accent: var(--magenta);
+      background:
+        radial-gradient(60% 50% at 85% 10%, rgba(226, 95, 240, 0.10), transparent 70%),
+        radial-gradient(50% 40% at 0% 100%, rgba(74, 222, 128, 0.05), transparent 70%);
+    }
+    .app-pc {
+      --accent: var(--teal);
+      background:
+        radial-gradient(60% 50% at 10% 0%, rgba(63, 217, 192, 0.10), transparent 70%),
+        radial-gradient(60% 40% at 100% 100%, rgba(240, 169, 75, 0.06), transparent 70%);
+    }
+    .app-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 64px; align-items: start; }
+    .app-id { display: flex; align-items: center; gap: 18px; margin: 22px 0 26px; }
+    .app-id img { width: 76px; height: 76px; border-radius: 18px; box-shadow: 0 18px 40px -12px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.08); }
+    .app-id h2 { font-size: clamp(32px, 4.4vw, 46px); line-height: 1.05; font-weight: 800; }
+    .app-id .sub { color: var(--muted); font-size: 16px; margin-top: 6px; }
+    .app .kicker { color: var(--accent); }
+    .app .intro { font-size: 19px; color: var(--text); margin: 0 0 30px; max-width: 560px; }
+    .app .intro strong { color: var(--ink); font-weight: 600; }
+    .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 30px; padding: 0; list-style: none; }
+    .facts li {
+      font: 500 12.5px/1 var(--mono); letter-spacing: 0.04em;
+      padding: 9px 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface); color: var(--text);
+    }
+    .facts li::before { content: '◆'; color: var(--accent); margin-right: 8px; font-size: 9px; vertical-align: 1px; }
+    .store { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      height: 54px; padding: 0 22px 0 18px; border-radius: 14px;
+      background: #000; color: #fff; text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.28);
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .badge:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.5); box-shadow: 0 10px 30px -10px var(--accent); }
+    .badge svg { width: 26px; height: 26px; margin-top: -3px; }
+    .badge span { display: flex; flex-direction: column; font-size: 21px; font-weight: 600; line-height: 1; letter-spacing: -0.01em; }
+    .badge small { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; margin-bottom: 3px; }
+    .store .small { font-size: 13px; color: var(--muted); }
+    .store .small a { color: var(--muted); }
+    .features { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .feature {
+      padding: 22px 22px 20px; border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+      border: 1px solid var(--line);
+      position: relative; overflow: hidden;
+    }
+    .feature::before {
+      content: ''; position: absolute; left: 0; top: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.55;
+    }
+    .feature svg { width: 26px; height: 26px; color: var(--accent); margin-bottom: 14px; }
+    .feature h3 { font-size: 16.5px; font-weight: 650; margin-bottom: 6px; letter-spacing: -0.01em; }
+    .feature p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+
+    /* ---------- Screenshot galleries ---------- */
+    .gallery { margin-top: 72px; }
+    .gallery-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .gallery-head .kicker { color: var(--muted); }
+    .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+    .seg button {
+      appearance: none; border: 0; background: transparent; color: var(--muted);
+      font: 600 13px/1 var(--sans); padding: 9px 16px; border-radius: 999px; cursor: pointer;
+    }
+    .seg button[aria-pressed='true'] { background: rgba(255,255,255,0.1); color: var(--ink); }
+    .arrows { display: flex; gap: 8px; }
+    .arrows button {
+      width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+      display: grid; place-items: center; transition: background 0.2s;
+    }
+    .arrows button:hover { background: rgba(255,255,255,0.09); }
+    .arrows svg { width: 18px; height: 18px; }
+    .rail {
+      display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory;
+      padding: 6px var(--gutter) 26px; margin: 0 calc(-1 * var(--gutter));
+      margin-right: calc(-1 * max(var(--gutter), (100vw - var(--wrap)) / 2 + var(--gutter)));
+      scrollbar-width: none; overscroll-behavior-x: contain;
+    }
+    .rail::-webkit-scrollbar { display: none; }
+    .shot {
+      flex: none; scroll-snap-align: start; scroll-margin-left: var(--gutter);
+      border: 0; padding: 0; background: none; cursor: zoom-in;
+      border-radius: 22px; overflow: hidden;
+      box-shadow: 0 30px 60px -24px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.07);
+      transition: transform 0.35s cubic-bezier(.2,.8,.2,1);
+    }
+    .shot:hover { transform: translateY(-4px); }
+    .shot img { width: 100%; height: auto; }
+    .rail.portrait .shot { width: clamp(220px, 24vw, 290px); border-radius: 26px; }
+    .rail.landscape .shot { width: clamp(300px, 62vw, 720px); }
+    .rail.landscape.ipad .shot { width: clamp(280px, 50vw, 600px); }
+    .rail[hidden] { display: none; }
+
+    /* ---------- Banner ---------- */
+    .banner { margin-top: 0; border-radius: 26px; overflow: hidden; position: relative; border: 1px solid var(--line); }
+    .banner img { width: 100%; height: auto; }
+
+    /* ---------- About + footer ---------- */
+    .about { padding: 110px 0 90px; border-top: 1px solid var(--line); text-align: center; }
+    .about h2 { font-size: clamp(28px, 3.8vw, 40px); line-height: 1.15; font-weight: 700; max-width: 760px; margin: 18px auto 18px; }
+    .about p { max-width: 620px; margin: 0 auto; color: var(--muted); }
+    .about .mail { display: inline-block; margin-top: 28px; color: var(--teal); font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(63,217,192,0.35); padding-bottom: 2px; }
+    footer { border-top: 1px solid var(--line); padding: 44px 0 56px; font-size: 14px; color: var(--muted); }
+    .foot { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 32px; }
+    .foot h4 { margin: 0 0 12px; color: var(--ink); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+    .foot a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
+    .foot a:hover { color: var(--ink); }
+    .legal { margin-top: 36px; font-size: 12.5px; line-height: 1.6; color: #5d6d84; max-width: 860px; }
+
+    /* ---------- Lightbox ---------- */
+    dialog.lightbox {
+      border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh;
+    }
+    dialog.lightbox::backdrop { background: rgba(2, 5, 12, 0.88); backdrop-filter: blur(6px); }
+    dialog.lightbox img { max-width: 94vw; max-height: 92vh; width: auto; height: auto; border-radius: 20px; }
+    dialog.lightbox button {
+      position: fixed; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-size: 22px; cursor: pointer;
+    }
+
+    /* ---------- Reveal on scroll ---------- */
+    .reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.9s cubic-bezier(.2,.8,.2,1), transform 0.9s cubic-bezier(.2,.8,.2,1); }
+    .reveal.in { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      .app-grid { grid-template-columns: 1fr; gap: 44px; }
+      .foot { grid-template-columns: 1fr 1fr; }
+      .foot > :first-child { grid-column: 1 / -1; }
+      .hero-rose { right: -30%; opacity: 0.45; width: 120vw; }
+    }
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      .nav-links { gap: 18px; }
+      .nav-links .hide-s { display: none; }
+      .nav-links .long { display: none; }
+      .nav-links .short { display: inline; }
+      .hero { padding: 104px 0 150px; }
+      .hero .kicker { letter-spacing: 0.18em; font-size: 11px; }
+      .hero-rose { right: -55%; top: auto; bottom: 60px; transform: none; width: 110vw; opacity: 0.22; }
+      .path { top: auto; height: 34%; bottom: 110px; }
+      .legs { grid-template-columns: 1fr; gap: 40px; }
+      .legs::before { display: none; }
+      .features { grid-template-columns: 1fr; }
+      .gallery-head { flex-wrap: wrap; }
+      .arrows { display: none; }
+      .app { padding: 90px 0 80px; }
+      .app-id img { width: 64px; height: 64px; border-radius: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .hero-rose .spin, .path .glow { animation: none; stroke-dashoffset: 0; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
 </head>
 <body>
-<main>
-  <header>
-    <img src="icon.png" alt="" />
-    <a href="index.html">Pilot Compass</a>
-    <nav><a href="privacy.html">Privacy</a><a href="support.html">Support</a></nav>
-  </header>
 
-  <div class="card">
-    <h1>Turn your experience into progress.</h1>
-    <p>Pilot Compass is a personal self-assessment app for airline pilots. After each flight, log the conditions and
-      rate yourself on the nine core competencies, in a Quick or Extended assessment.</p>
-    <ul>
-      <li>See your competency profile, strengths and focus areas, and how they change over time.</li>
-      <li>Insights show when you perform best and when scores drop, from your own flights.</li>
-      <li>Before a flight, review what you usually meet at your departure and destination airports.</li>
-      <li>Works offline; your data is private to you.</li>
-    </ul>
-    <p class="muted">Pilot Compass is a personal self-assessment tool, not an official training, licensing or
-      regulatory record.</p>
+<!-- Waypoint symbol, reused by the loop and the logo -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="wpt" viewBox="0 0 40 40">
+      <path d="M20 2 L24 16 L38 20 L24 24 L20 38 L16 24 L2 20 L16 16 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="rose" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" />
+      <path d="M20 4 L23 17 L20 20 L17 17 Z" fill="#3fd9c0" />
+      <path d="M20 36 L17 23 L20 20 L23 23 Z" fill="currentColor" fill-opacity=".55" />
+      <path d="M4 20 L17 17 L20 20 L17 23 Z M36 20 L23 23 L20 20 L23 17 Z" fill="currentColor" fill-opacity=".35" />
+    </symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Pilot Compass home">
+      <svg style="color:#eef3fa"><use href="#rose" /></svg>
+      Pilot Compass
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#b737"><span class="long">B737 Descent Sim</span><span class="short">B737</span></a>
+      <a href="#pilot-compass"><span class="long">Pilot Compass</span><span class="short">Compass</span></a>
+      <a class="hide-s" href="#contact">Contact</a>
+    </nav>
   </div>
+</header>
 
-  <footer class="muted">© 2026 Pilot Compass · <a href="privacy.html">Privacy Policy</a> · <a href="support.html">Support</a></footer>
+<main id="top">
+  <!-- ======================= HERO ======================= -->
+  <section class="hero">
+    <svg class="stars" id="stars" aria-hidden="true"></svg>
+
+    <svg class="hero-rose" viewBox="0 0 600 600" aria-hidden="true">
+      <defs>
+        <radialGradient id="roseGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#3fd9c0" stop-opacity=".12" />
+          <stop offset="1" stop-color="#3fd9c0" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="needle" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f4c27a" />
+          <stop offset="1" stop-color="#a8742e" />
+        </linearGradient>
+      </defs>
+      <circle cx="300" cy="300" r="290" fill="url(#roseGlow)" />
+      <g class="spin" fill="none" stroke="#c9a46a" stroke-opacity=".45">
+        <circle cx="300" cy="300" r="250" />
+        <circle cx="300" cy="300" r="226" stroke-opacity=".25" />
+        <g id="ticks"></g>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="16" fill="#c9a46a" fill-opacity=".85" text-anchor="middle">
+        <text x="300" y="38">N</text><text x="300" y="578">S</text>
+        <text x="28" y="306">W</text><text x="572" y="306">E</text>
+      </g>
+      <g opacity=".95">
+        <path d="M300 92 L318 282 L300 300 L282 282 Z" fill="url(#needle)" />
+        <path d="M300 508 L282 318 L300 300 L318 318 Z" fill="#6b5330" />
+        <path d="M92 300 L282 282 L300 300 L282 318 Z" fill="#7d6036" />
+        <path d="M508 300 L318 318 L300 300 L318 282 Z" fill="#a8742e" />
+        <path d="M300 300 L380 220 L310 290 Z M300 300 L220 380 L290 310 Z M300 300 L220 220 L290 290 Z M300 300 L380 380 L310 310 Z" fill="#c9a46a" fill-opacity=".35" />
+      </g>
+      <circle cx="300" cy="300" r="7" fill="#3fd9c0" />
+      <circle cx="300" cy="300" r="16" fill="#3fd9c0" fill-opacity=".18" />
+    </svg>
+
+    <!-- The flight path: one line that both apps share -->
+    <svg class="path" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="pathGrad" x1="0" x2="1">
+          <stop offset="0" stop-color="#e25ff0" stop-opacity="0" />
+          <stop offset=".25" stop-color="#e25ff0" stop-opacity=".8" />
+          <stop offset=".6" stop-color="#3fd9c0" />
+          <stop offset="1" stop-color="#3fd9c0" stop-opacity=".2" />
+        </linearGradient>
+        <filter id="blur"><feGaussianBlur stdDeviation="6" /></filter>
+      </defs>
+      <path class="glow" d="M-40 885 C 420 870, 800 820, 1010 600 S 1310 230, 1500 140" fill="none" stroke="url(#pathGrad)" stroke-width="10" filter="url(#blur)" opacity=".5" />
+      <path class="glow" d="M-40 885 C 420 870, 800 820, 1010 600 S 1310 230, 1500 140" fill="none" stroke="url(#pathGrad)" stroke-width="2.4" />
+    </svg>
+
+    <div class="horizon"></div>
+    <div class="ground"></div>
+    <svg class="runway" viewBox="0 0 1100 120" aria-hidden="true">
+      <path d="M520 0 L580 0 L760 120 L340 120 Z" fill="#0d1017" />
+      <g id="rwyLights"></g>
+    </svg>
+
+    <div class="wrap" style="width:100%">
+      <div class="hero-copy reveal">
+        <div class="kicker">Made on the flight deck · for pilots</div>
+        <h1>Every flight<br />makes you <em>better.</em></h1>
+        <p class="lead">iPhone and iPad apps tailored for the airline pilot: practice the descent before you fly it, and
+          reflect on the flight once you're back on the ground.</p>
+        <div class="hero-apps">
+          <a class="app-chip" href="#b737">
+            <img src="img/b737-icon-256.png" alt="" width="44" height="44" />
+            <div><b>B737 Descent Sim</b><span>Descent &amp; approach trainer</span></div>
+          </a>
+          <a class="app-chip" href="#pilot-compass">
+            <img src="img/pc-icon-256.png" alt="" width="44" height="44" />
+            <div><b>Pilot Compass</b><span>Reflection logbook for pilots</span></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= THE LOOP ======================= -->
+  <section class="loop">
+    <div class="wrap">
+      <div class="loop-head reveal">
+        <div class="kicker">One route, two apps</div>
+        <h2>Practice. Fly. Reflect.</h2>
+        <p>Good airmanship is built in a loop. Each app covers one leg of it, and together they close the circle.</p>
+      </div>
+      <div class="legs">
+        <div class="leg practice reveal">
+          <div class="wpt"><svg style="color:var(--magenta)"><use href="#wpt" /></svg></div>
+          <div class="code">WPT 01 · PRACTICE</div>
+          <h3>Before the flight</h3>
+          <p>Rehearse descent planning and energy management on real European arrivals in <b>B737 Descent Sim</b>.</p>
+        </div>
+        <div class="leg fly reveal">
+          <div class="wpt"><svg style="color:var(--amber)"><use href="#wpt" /></svg></div>
+          <div class="code">WPT 02 · FLY</div>
+          <h3>On the line</h3>
+          <p>Take it to the flight deck. Every sector is a chance to put it into practice.</p>
+        </div>
+        <div class="leg reflect reveal">
+          <div class="wpt"><svg style="color:var(--teal)"><use href="#wpt" /></svg></div>
+          <div class="code">WPT 03 · REFLECT</div>
+          <h3>After the flight</h3>
+          <p>Assess your nine core competencies and see what helps and what hinders in <b>Pilot Compass</b>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= B737 DESCENT SIM ======================= -->
+  <section class="app app-b737" id="b737">
+    <div class="wrap">
+      <div class="app-grid">
+        <div class="reveal">
+          <div class="kicker">WPT 01 · Practice</div>
+          <div class="app-id">
+            <img src="img/b737-icon-256.png" alt="B737 Descent Sim app icon" width="76" height="76" />
+            <div>
+              <h2>B737 Descent Sim</h2>
+              <div class="sub">Descent &amp; approach trainer</div>
+            </div>
+          </div>
+          <p class="intro">Fly the descent the way it is flown on the line. You start <strong>30 seconds before top of
+            descent at FL370</strong> and get the arrival. From there it's up to you: manage the energy, follow ATC,
+            meet the restrictions and arrive <strong>stable on final</strong>.</p>
+          <ul class="facts">
+            <li>iPhone + iPad</li>
+            <li>2 levels free</li>
+            <li>No ads · no data collected</li>
+            <li>Works offline</li>
+          </ul>
+          <div class="store">
+            <a class="badge" href="https://apps.apple.com/app/b737-descent-sim/id6835444497" aria-label="Download B737 Descent Sim on the App Store">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small>Download on the</small>App Store</span>
+            </a>
+            <span class="small"><a href="support737.html">Support</a> · <a href="privacy737.html">Privacy</a></span>
+          </div>
+        </div>
+
+        <div class="features">
+          <div class="feature reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6c5 0 7 3 9 6s4 6 9 6"/><circle cx="3" cy="6" r="1.4"/><circle cx="21" cy="18" r="1.4"/><path d="M12 12h.01"/></svg>
+            <h3>10 European arrivals</h3>
+            <p>Lisbon, Stansted (22 and 04), Bologna, Madrid, Naples, Marseille, Brussels, Cagliari and Birmingham,
+              built from the published charts.</p>
+          </div>
+          <div class="feature reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M9 8h6M9 12h3"/></svg>
+            <h3>A working flight deck</h3>
+            <p>MCP with VNAV, LVL CHG, V/S, LNAV, HDG SEL, VOR/LOC and APP, a working FMC CDU, PFD and ND, speedbrake,
+              flaps and landing gear.</p>
+          </div>
+          <div class="feature reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><path d="M4 18h16"/></svg>
+            <h3>Real descent physics</h3>
+            <p>A descent model fitted to real descent rates and a realistic flight physics model.</p>
+          </div>
+          <div class="feature reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 7l4 5 3-2 5 6"/></svg>
+            <h3>Scored like a check ride</h3>
+            <p>Graded at 5 NM on final, then a full debrief: vertical profile, speeds, configuration, route flown and
+              every ATC instruction.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="gallery reveal">
+        <div class="gallery-head">
+          <div class="seg" role="group" aria-label="Device">
+            <button type="button" aria-pressed="true" data-show="b737-iphone">iPhone</button>
+            <button type="button" aria-pressed="false" data-show="b737-ipad">iPad</button>
+          </div>
+          <div class="arrows" data-for="b737">
+            <button type="button" data-dir="-1" aria-label="Previous screenshots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button type="button" data-dir="1" aria-label="Next screenshots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="rail landscape" id="b737-iphone" data-group="b737">
+          <button class="shot" type="button"><img loading="lazy" src="img/b737-iphone-07-iphone-cockpit.jpg" alt="The 737 flight deck on iPhone: MCP, PFD, ND, CDU and levers" width="1600" height="737" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/b737-iphone-04-atc-uplink.jpg" alt="ATC instructions on a datalink-style display" width="1600" height="737" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/b737-iphone-05-debrief.jpg" alt="The debrief after the flight" width="1600" height="737" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/b737-iphone-02-levels.jpg" alt="Choosing one of the ten arrivals" width="1600" height="737" /></button>
+        </div>
+        <div class="rail landscape ipad" id="b737-ipad" data-group="b737" hidden>
+          <button class="shot" type="button"><img loading="lazy" src="img/b737-ipad-07-ipad-cockpit.jpg" alt="The 737 flight deck on iPad" width="1600" height="1200" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/b737-ipad-04-atc-uplink.jpg" alt="ATC instructions on iPad" width="1600" height="1200" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/b737-ipad-05-debrief.jpg" alt="The debrief on iPad" width="1600" height="1200" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/b737-ipad-02-levels.jpg" alt="Level selection on iPad" width="1600" height="1200" /></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= PILOT COMPASS ======================= -->
+  <section class="app app-pc" id="pilot-compass">
+    <div class="wrap">
+      <div class="banner reveal">
+        <img loading="lazy" src="img/pc-header.jpg" alt="Pilot Compass: track your development, fly further" width="2400" height="1029" />
+      </div>
+
+      <div class="app-grid" style="margin-top:72px">
+        <div class="reveal">
+          <div class="kicker">WPT 03 · Reflect</div>
+          <div class="app-id">
+            <img src="img/pc-icon-256.png" alt="Pilot Compass app icon" width="76" height="76" />
+            <div>
+              <h2>Pilot Compass</h2>
+              <div class="sub">Reflection logbook for pilots</div>
+            </div>
+          </div>
+          <p class="intro">Every flight is an opportunity to learn. Take a few minutes after each one to reflect, assess
+            your <strong>nine ICAO core competencies</strong> and build a clear picture of your development,
+            <strong>flight by flight</strong>.</p>
+          <ul class="facts">
+            <li>iPhone + iPad</li>
+            <li>First month free</li>
+            <li>Private notes</li>
+            <li>Works offline</li>
+          </ul>
+          <div class="store">
+            <a class="badge" href="https://apps.apple.com/app/pilot-compass/id6818247530" aria-label="Download Pilot Compass on the App Store">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small>Download on the</small>App Store</span>
+            </a>
+            <span class="small"><a href="support.html">Support</a> · <a href="privacy.html">Privacy</a></span>
+          </div>
+        </div>
+
+        <div class="features">
+          <div class="feature reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M9 12l2 2 4-4"/></svg>
+            <h3>Reflect your way</h3>
+            <p>A Quick Reflection of nine questions, an Extended one of 27, and questions tailored to events like a
+              go-around or an unstable approach.</p>
+          </div>
+          <div class="feature reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M12 8l4 3-1 5H9l-1-5z"/></svg>
+            <h3>Competency radar</h3>
+            <p>See your strengths and focus areas, and follow each competency and flight phase as it develops.</p>
+          </div>
+          <div class="feature reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 1 4 10.5V16H8v-2.5A6 6 0 0 1 12 3z"/><path d="M9 20h6"/></svg>
+            <h3>Insights</h3>
+            <p>Patterns from your own flights: when you perform best and when scores drop, by role, light, weather,
+              sector and rest.</p>
+          </div>
+          <div class="feature reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 17h6"/></svg>
+            <h3>Pilot Passport</h3>
+            <p>Competency badges, levels, streaks and monthly reports that keep every flight counting.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="gallery reveal">
+        <div class="gallery-head">
+          <div class="kicker">iPhone</div>
+          <div class="arrows" data-for="pc">
+            <button type="button" data-dir="-1" aria-label="Previous screenshots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button type="button" data-dir="1" aria-label="Next screenshots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="rail portrait" id="pc" data-group="pc">
+          <button class="shot" type="button"><img loading="lazy" src="img/pc-01.jpg" alt="Insights: see what helps and what hinders" width="506" height="1100" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/pc-04.jpg" alt="Assessment of the nine core competencies" width="506" height="1100" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/pc-02.jpg" alt="History of your flights" width="506" height="1100" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/pc-03.jpg" alt="Flight phases profile" width="506" height="1100" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/pc-05.jpg" alt="Events such as a go-around" width="506" height="1100" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/pc-06.jpg" alt="Pilot Passport: badges, levels and streaks" width="506" height="1100" /></button>
+          <button class="shot" type="button"><img loading="lazy" src="img/pc-07.jpg" alt="Pilot Compass on iPhone and iPad" width="506" height="1100" /></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= ABOUT ======================= -->
+  <section class="about" id="contact">
+    <div class="wrap reveal">
+      <div class="kicker">From the right seat</div>
+      <h2>Built by an airline pilot around the things that are hard to practice between sim checks.</h2>
+      <p>Both apps come from the same idea: the job gets better when you rehearse it deliberately and look back on it
+        honestly. Questions, ideas or feedback are always welcome.</p>
+      <a class="mail" href="mailto:support@pilotcompass.app">support@pilotcompass.app</a>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="#top" style="display:flex;padding:0;margin-bottom:12px"><svg style="color:#eef3fa"><use href="#rose" /></svg>Pilot Compass</a>
+        <span>Apps for pilots, made on the flight deck.</span>
+      </div>
+      <div>
+        <h4>B737 Descent Sim</h4>
+        <a href="https://apps.apple.com/app/b737-descent-sim/id6835444497">App Store</a>
+        <a href="support737.html">Support</a>
+        <a href="privacy737.html">Privacy Policy</a>
+      </div>
+      <div>
+        <h4>Pilot Compass</h4>
+        <a href="https://apps.apple.com/app/pilot-compass/id6818247530">App Store</a>
+        <a href="support.html">Support</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </div>
+    </div>
+    <p class="legal">B737 Descent Sim is an independent training game. It is not affiliated with, endorsed by or
+      sponsored by The Boeing Company or any airline, airport or air navigation service provider, and must not be used
+      for real-world navigation or flight planning. Pilot Compass is a personal self-assessment tool, not an official
+      training, licensing or regulatory record. App Store is a service mark of Apple Inc.<br />© 2026 Pilot Compass</p>
+  </div>
+</footer>
+
+<dialog class="lightbox" id="lightbox" aria-label="Screenshot">
+  <button type="button" aria-label="Close">×</button>
+  <img alt="" />
+</dialog>
+
+<script>
+  // Stars, compass ticks and runway lights, drawn once
+  (function () {
+    var NS = 'http://www.w3.org/2000/svg';
+    var stars = document.getElementById('stars');
+    var w = 1440, h = 900, seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    stars.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    stars.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    for (var i = 0; i < 140; i++) {
+      var c = document.createElementNS(NS, 'circle');
+      var y = Math.pow(rnd(), 1.6) * h * 0.78;
+      c.setAttribute('cx', (rnd() * w).toFixed(1));
+      c.setAttribute('cy', y.toFixed(1));
+      c.setAttribute('r', (rnd() * 1.1 + 0.3).toFixed(2));
+      c.setAttribute('fill', '#fff');
+      c.setAttribute('fill-opacity', (0.15 + rnd() * 0.6 * (1 - y / h)).toFixed(2));
+      stars.appendChild(c);
+    }
+    var ticks = document.getElementById('ticks');
+    for (var d = 0; d < 360; d += 5) {
+      var a = d * Math.PI / 180, long = d % 30 === 0, r1 = long ? 232 : 240;
+      var l = document.createElementNS(NS, 'line');
+      l.setAttribute('x1', 300 + Math.sin(a) * r1); l.setAttribute('y1', 300 - Math.cos(a) * r1);
+      l.setAttribute('x2', 300 + Math.sin(a) * 250); l.setAttribute('y2', 300 - Math.cos(a) * 250);
+      if (long) l.setAttribute('stroke-opacity', '.8');
+      ticks.appendChild(l);
+    }
+    var lights = document.getElementById('rwyLights');
+    for (var k = 0; k < 9; k++) {
+      var t = Math.pow((k + 1) / 9, 1.7), y2 = t * 116 + 2;
+      var half = 30 + t * 180, cx = 550;
+      [cx - half - 6, cx + half + 6].forEach(function (x) {
+        var c2 = document.createElementNS(NS, 'circle');
+        c2.setAttribute('cx', x); c2.setAttribute('cy', y2); c2.setAttribute('r', 1 + t * 2.4);
+        c2.setAttribute('fill', '#ffcf86'); c2.setAttribute('fill-opacity', 0.5 + t * 0.5);
+        lights.appendChild(c2);
+      });
+      var dash = document.createElementNS(NS, 'rect');
+      dash.setAttribute('x', cx - 0.8 - t * 2); dash.setAttribute('y', y2 - 3 * t);
+      dash.setAttribute('width', 1.6 + t * 4); dash.setAttribute('height', 2 + t * 6);
+      dash.setAttribute('fill', '#cfd6e2'); dash.setAttribute('fill-opacity', 0.25 + t * 0.4);
+      if (k % 2 === 0) lights.appendChild(dash);
+    }
+  })();
+
+  // Navigation border once scrolled
+  var nav = document.getElementById('nav');
+  function onScroll() { nav.classList.toggle('scrolled', window.scrollY > 12); }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // Reveal on scroll
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }) : null;
+  document.querySelectorAll('.reveal').forEach(function (el) { io ? io.observe(el) : el.classList.add('in'); });
+
+  // iPhone / iPad switch
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.parentNode.querySelectorAll('button').forEach(function (o) {
+        var on = o === b;
+        o.setAttribute('aria-pressed', on);
+        document.getElementById(o.dataset.show).hidden = !on;
+      });
+    });
+  });
+
+  // Arrow buttons scroll the visible rail of their gallery
+  document.querySelectorAll('.arrows').forEach(function (box) {
+    box.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var rail = document.querySelector('.rail[data-group="' + box.dataset.for + '"]:not([hidden])');
+        var shot = rail.querySelector('.shot');
+        rail.scrollBy({ left: (shot.offsetWidth + 20) * Number(b.dataset.dir), behavior: 'smooth' });
+      });
+    });
+  });
+
+  // Lightbox
+  var lb = document.getElementById('lightbox');
+  var lbImg = lb.querySelector('img');
+  document.querySelectorAll('.shot').forEach(function (s) {
+    s.addEventListener('click', function () {
+      var img = s.querySelector('img');
+      lbImg.src = img.src; lbImg.alt = img.alt;
+      if (lb.showModal) lb.showModal(); else window.open(img.src);
+    });
+  });
+  lb.addEventListener('click', function () { lb.close(); });
+</script>
 </body>
 </html>
